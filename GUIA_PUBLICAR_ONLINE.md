@@ -1,0 +1,147 @@
+# Guia para publicar o Finora online
+
+Este guia deixa o sistema acessível de qualquer lugar usando:
+
+- Vercel: hospeda o site.
+- Supabase: guarda login e dados na nuvem.
+
+O Google Drive sozinho não resolve a sincronização dos dados. Ele pode guardar o arquivo, mas cada navegador continuaria com dados separados. O Supabase resolve isso.
+
+## 1. Criar a conta no Supabase
+
+1. Acesse https://supabase.com
+2. Clique em `Start your project`.
+3. Entre com uma conta Google ou crie uma conta.
+4. Clique em `New project`.
+5. Escolha uma organização.
+6. Preencha:
+   - `Name`: Finora
+   - `Database Password`: crie uma senha forte e guarde.
+   - `Region`: escolha a mais próxima.
+7. Clique em `Create new project`.
+
+Espere alguns minutos até o projeto ficar pronto.
+
+## 2. Criar o banco de dados
+
+1. Dentro do projeto Supabase, vá em `SQL Editor`.
+2. Clique em `New query`.
+3. Abra este arquivo do projeto:
+   - `supabase/schema.sql`
+4. Copie todo o conteúdo dele.
+5. Cole no SQL Editor do Supabase.
+6. Clique em `Run`.
+
+Isso cria a tabela `user_finance_data` e as regras de segurança para que cada usuário veja apenas seus próprios dados.
+
+## 3. Ativar login por email e senha
+
+1. No Supabase, vá em `Authentication`.
+2. Clique em `Providers`.
+3. Procure `Email`.
+4. Deixe `Email` ativado.
+5. Para facilitar no início, desative confirmação obrigatória de email se aparecer uma opção como `Confirm email`.
+
+Depois você pode ligar confirmação de email novamente, se quiser mais segurança.
+
+## 4. Pegar as chaves do Supabase
+
+1. No Supabase, vá em `Project Settings`.
+2. Clique em `API`.
+3. Copie:
+   - `Project URL`
+   - `anon public`
+
+Você vai colar esses dois valores na Vercel.
+
+## 5. Criar conta na Vercel
+
+1. Acesse https://vercel.com
+2. Clique em `Sign Up`.
+3. Entre com sua conta GitHub, Google ou email.
+
+## 6. Enviar o projeto para a Vercel
+
+A forma mais simples para quem não programa:
+
+1. Crie uma conta no GitHub em https://github.com
+2. Crie um novo repositório, por exemplo `finora`.
+3. Envie estes arquivos do projeto para o repositório:
+   - `outputs/index.html`
+   - `package.json`
+   - `vite.config.js`
+   - `vercel.json`
+   - `.env.example`
+   - `supabase/schema.sql`
+   - `GUIA_PUBLICAR_ONLINE.md`
+
+Depois:
+
+1. Entre na Vercel.
+2. Clique em `Add New`.
+3. Clique em `Project`.
+4. Escolha o repositório `finora`.
+5. Clique em `Import`.
+
+## 7. Configurar as variáveis na Vercel
+
+Na tela de configuração do projeto na Vercel:
+
+1. Procure `Environment Variables`.
+2. Adicione:
+
+Nome:
+`VITE_SUPABASE_URL`
+
+Valor:
+cole o `Project URL` do Supabase.
+
+3. Adicione outra:
+
+Nome:
+`VITE_SUPABASE_ANON_KEY`
+
+Valor:
+cole a chave `anon public` do Supabase.
+
+4. Clique em `Deploy`.
+
+## 8. Usar o sistema
+
+1. Ao final do deploy, a Vercel vai mostrar um link parecido com:
+   `https://finora.vercel.app`
+2. Abra esse link.
+3. Digite seu nome, email e senha.
+4. No primeiro acesso, o sistema cria sua conta.
+5. Nos próximos acessos, use o mesmo email e senha.
+
+Agora você pode abrir no trabalho, em casa ou no celular e ver os mesmos dados.
+
+## 9. Como saber se está sincronizando
+
+Depois de entrar no sistema, no rodapé da barra lateral deve aparecer:
+
+`Sincronizado na nuvem`
+
+Se aparecer:
+
+`Modo local`
+
+então as chaves do Supabase não foram configuradas na Vercel, ou o Supabase está bloqueando o acesso.
+
+## 10. Arquivos importantes
+
+- `outputs/index.html`: aplicação principal.
+- `supabase/schema.sql`: estrutura do banco.
+- `package.json`: comandos para a Vercel construir o site.
+- `vite.config.js`: diz que o site está dentro da pasta `outputs`.
+- `vercel.json`: configuração da hospedagem.
+- `.env.example`: exemplo das chaves que você precisa cadastrar.
+
+## Referências oficiais
+
+- Supabase JavaScript: https://supabase.com/docs/reference/javascript/installing
+- Supabase Auth com senha: https://supabase.com/docs/guides/auth/passwords
+- Supabase Row Level Security: https://supabase.com/docs/guides/database/postgres/row-level-security
+- Vercel Deployments: https://vercel.com/docs/deployments
+- Vercel Environment Variables: https://vercel.com/docs/environment-variables
