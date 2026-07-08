@@ -559,15 +559,16 @@
         </div>
         <form class="form-grid" id="authForm">
           <label>Nome
-            <input class="input" id="authName" value="Henrique Lima" autocomplete="name" />
+            <input class="input" id="authName" placeholder="Seu nome" autocomplete="name" required />
           </label>
           <label>Email
-            <input class="input" id="authEmail" type="email" value="henrique@email.com" autocomplete="email" />
+            <input class="input" id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email" required />
           </label>
           <label>Senha
-            <input class="input" id="authPassword" type="password" value="123456" autocomplete="current-password" />
+            <input class="input" id="authPassword" type="password" placeholder="Sua senha" autocomplete="current-password" required minlength="6" />
           </label>
           <button class="primary-btn" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Entrar</button>
+          <button class="ghost-btn" id="createAccountBtn" type="button"><i class="fa-solid fa-user-plus"></i> Criar conta</button>
           <button class="ghost-btn" id="recoverBtn" type="button"><i class="fa-regular fa-envelope"></i> Recuperar acesso</button>
           <p style="margin:4px 0 0;font-size:12px;">Para acessar de qualquer lugar, publique na <strong>Vercel</strong> e configure as chaves do <strong>Supabase</strong>. Google Drive sozinho abre o site, mas não sincroniza os dados.</p>
         </form>
@@ -587,10 +588,10 @@
       <nav class="nav" id="nav"></nav>
       <div class="sidebar-footer">
         <div class="user">
-          <div class="avatar" id="avatar">HL</div>
+          <div class="avatar" id="avatar">--</div>
           <div>
-            <strong id="userName">Henrique</strong>
-            <span id="userEmail">henrique@email.com</span>
+            <strong id="userName">Usuário</strong>
+            <span id="userEmail">email não informado</span>
             <span id="syncStatus">Modo local</span>
           </div>
         </div>
@@ -660,6 +661,7 @@
     const dateValue = (year, month, day = 1) => `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const storageKey = email => `finora:data:${email.toLowerCase()}`;
     const isSupabaseConfigured = () => supabaseConfig.url && supabaseConfig.anonKey && !supabaseConfig.url.includes("VITE_") && !supabaseConfig.anonKey.includes("VITE_");
+    const isLocalDev = () => ["localhost", "127.0.0.1", ""].includes(location.hostname);
     const cloud = {
       ready: false,
       mode: "local",
@@ -812,6 +814,20 @@
       ]
     });
 
+    const emptyFinanceData = () => ({
+      categorias: [
+        "Moradia", "Alimentação", "Mercado", "Restaurante", "Transporte", "Combustível", "Viagem", "Lazer",
+        "Saúde", "Academia", "Streaming", "Educação", "Investimentos", "Cartão", "Outros"
+      ].map((nome, index) => ({ id: uid(), nome, tipo: index === 12 ? "Investimento" : "Despesa", cor: ["#2563eb", "#16a34a", "#dc2626", "#d97706", "#7c3aed"][index % 5] })),
+      receitas: [],
+      despesas: [],
+      despesasFixas: [],
+      cartoes: [],
+      dividas: [],
+      parcelas: [],
+      investimentos: []
+    });
+
     function initTheme() {
       const saved = localStorage.getItem("finora:theme");
       const theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -829,6 +845,7 @@
 
     function bindEvents() {
       $("#authForm").addEventListener("submit", login);
+      $("#createAccountBtn").addEventListener("click", register);
       $("#recoverBtn").addEventListener("click", () => toast("Recuperação preparada para integração com email."));
       $("#logoutBtn").addEventListener("click", logout);
       $("#themeBtn").addEventListener("click", toggleTheme);
@@ -847,13 +864,29 @@
 
     async function login(event) {
       event.preventDefault();
-      const name = $("#authName").value.trim() || "Usuário";
-      const email = $("#authEmail").value.trim() || "usuario@email.com";
-      const password = $("#authPassword").value || "123456";
+      await authenticate("login");
+    }
+
+    async function register() {
+      await authenticate("register");
+    }
+
+    async function authenticate(mode) {
+      const name = $("#authName").value.trim();
+      const email = $("#authEmail").value.trim();
+      const password = $("#authPassword").value;
+      if (!name || !email || !password) {
+        toast("Preencha nome, email e senha para entrar.");
+        return;
+      }
+      if (password.length < 6) {
+        toast("A senha precisa ter pelo menos 6 caracteres.");
+        return;
+      }
       $("#loading").classList.add("show");
       try {
         state.user = { name, email };
-        await connectCloud(email, password);
+        await connectCloud(email, password, mode);
         state.data = await loadUserData(email);
         restoreModalDraft();
         $("#authView").classList.add("hidden");
@@ -863,10 +896,10 @@
         $("#syncStatus").textContent = cloud.ready ? "Sincronizado na nuvem" : "Modo local";
         $("#avatar").textContent = name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
         setPage("dashboard");
-        toast(cloud.ready ? "Login e sincronização realizados." : "Login realizado em modo local.");
+        toast(cloud.ready ? "Acesso autorizado e dados sincronizados." : "Login realizado em modo local.");
       } catch (error) {
         console.error(error);
-        toast("Não foi possível entrar. Confira email, senha ou Supabase.");
+        toast(error.message || "Não foi possível entrar. Confira email, senha ou Supabase.");
       } finally {
         $("#loading").classList.remove("show");
       }
@@ -890,32 +923,40 @@
       return data;
     }
 
-    async function connectCloud(email, password) {
+    async function connectCloud(email, password, mode = "login") {
       cloud.ready = false;
       cloud.mode = "local";
       cloud.user = null;
-      if (!isSupabaseConfigured()) return;
+      if (!isSupabaseConfigured()) {
+        if (isLocalDev()) return;
+        throw new Error("Supabase não está configurado. O site online não pode entrar em modo local.");
+      }
       try {
         if (!cloud.client) {
           const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
           cloud.client = createClient(supabaseConfig.url, supabaseConfig.anonKey);
         }
-        let { data, error } = await cloud.client.auth.signInWithPassword({ email, password });
+        const authCall = mode === "register"
+          ? cloud.client.auth.signUp({ email, password })
+          : cloud.client.auth.signInWithPassword({ email, password });
+        let { data, error } = await authCall;
         if (error) {
-          const signup = await cloud.client.auth.signUp({ email, password });
-          data = signup.data;
-          error = signup.error;
-          if (error) throw error;
-          if (!data.session && !data.user) throw new Error("Conta criada, mas precisa confirmar o email antes de entrar.");
+          if (mode === "login") throw new Error("Email ou senha inválidos. Se ainda não tem conta, clique em Criar conta.");
+          throw error;
         }
+        if (mode === "register" && !data.session && data.user) throw new Error("Conta criada. Confirme seu email e depois clique em Entrar.");
         cloud.user = data.user;
         cloud.ready = true;
         cloud.mode = "cloud";
       } catch (error) {
-        console.warn("Supabase indisponível, usando armazenamento local.", error);
         cloud.ready = false;
         cloud.mode = "local";
-        toast("Supabase indisponível. Usando modo local neste navegador.");
+        if (isLocalDev()) {
+          console.warn("Supabase indisponível, usando armazenamento local.", error);
+          toast("Supabase indisponível. Usando modo local neste navegador.");
+          return;
+        }
+        throw error;
       }
     }
 
@@ -934,16 +975,22 @@
         localStorage.setItem(storageKey(email), JSON.stringify(cloudData));
         return cloudData;
       }
-      await saveToCloud(localData, true);
-      return localData;
+      const newUserData = emptyFinanceData();
+      await saveToCloud(newUserData, true);
+      localStorage.setItem(storageKey(email), JSON.stringify(newUserData));
+      return newUserData;
     }
 
     function logout() {
       state.user = null;
+      state.data = null;
+      state.page = "dashboard";
       if (cloud.client) cloud.client.auth.signOut();
       cloud.user = null;
+      cloud.ready = false;
       $("#app").classList.add("hidden");
       $("#authView").classList.remove("hidden");
+      $("#authForm").reset();
       toast("Sessão encerrada.");
     }
 

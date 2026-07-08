@@ -111,9 +111,9 @@ cole a chave `anon public` do Supabase.
 1. Ao final do deploy, a Vercel vai mostrar um link parecido com:
    `https://finora.vercel.app`
 2. Abra esse link.
-3. Digite seu nome, email e senha.
-4. No primeiro acesso, o sistema cria sua conta.
-5. Nos próximos acessos, use o mesmo email e senha.
+3. Para o primeiro acesso de uma pessoa, digite nome, email e senha e clique em `Criar conta`.
+4. Depois disso, use o mesmo email e senha e clique em `Entrar`.
+5. Se você clicar em `Entrar` com email/senha que não existem, o sistema deve bloquear.
 
 Agora você pode abrir no trabalho, em casa ou no celular e ver os mesmos dados.
 
@@ -127,9 +127,20 @@ Se aparecer:
 
 `Modo local`
 
-então as chaves do Supabase não foram configuradas na Vercel, ou o Supabase está bloqueando o acesso.
+em um site publicado, então as chaves do Supabase não foram configuradas na Vercel ou você está vendo uma versão antiga do deploy. O site publicado não deve ser usado em modo local.
 
-## 10. Arquivos importantes
+## 10. Segurança de usuários
+
+Cada usuário fica separado pelo `auth.uid()` do Supabase.
+
+Isso significa:
+
+- Uma pessoa não deve conseguir entrar digitando qualquer coisa.
+- `Entrar` só funciona com conta existente.
+- `Criar conta` cria uma conta nova.
+- A tabela `user_finance_data` usa regras de segurança para cada usuário ver apenas seus próprios dados.
+
+## 11. Arquivos importantes
 
 - `outputs/index.html`: aplicação principal.
 - `supabase/schema.sql`: estrutura do banco.
