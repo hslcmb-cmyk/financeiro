@@ -129,7 +129,37 @@ Se aparecer:
 
 em um site publicado, então as chaves do Supabase não foram configuradas na Vercel ou você está vendo uma versão antiga do deploy. O site publicado não deve ser usado em modo local.
 
-## 10. Segurança de usuários
+## 10. Erro: Supabase não está configurado
+
+Se aparecer a mensagem:
+
+`Supabase não está configurado`
+
+faça esta conferência:
+
+1. Abra a Vercel.
+2. Entre no projeto do Finora.
+3. Vá em `Settings`.
+4. Clique em `Environment Variables`.
+5. Veja se existem exatamente estes dois nomes:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+6. Confira se não há espaços antes/depois dos valores.
+7. Salve.
+8. Vá em `Deployments`.
+9. Clique nos três pontinhos do último deploy.
+10. Clique em `Redeploy`.
+
+Importante: depois de criar ou alterar variáveis na Vercel, precisa fazer novo deploy. A Vercel não aplica variáveis novas em um deploy antigo.
+
+Também confira se você subiu o projeto completo, não apenas o arquivo `outputs/index.html`. A Vercel precisa destes arquivos para fazer o build:
+
+- `package.json`
+- `vite.config.js`
+- `vercel.json`
+- `outputs/index.html`
+
+## 11. Segurança de usuários
 
 Cada usuário fica separado pelo `auth.uid()` do Supabase.
 
@@ -140,7 +170,7 @@ Isso significa:
 - `Criar conta` cria uma conta nova.
 - A tabela `user_finance_data` usa regras de segurança para cada usuário ver apenas seus próprios dados.
 
-## 11. Arquivos importantes
+## 12. Arquivos importantes
 
 - `outputs/index.html`: aplicação principal.
 - `supabase/schema.sql`: estrutura do banco.

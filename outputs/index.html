@@ -645,8 +645,8 @@
 
   <script type="module">
     const supabaseConfig = {
-      url: "%VITE_SUPABASE_URL%",
-      anonKey: "%VITE_SUPABASE_ANON_KEY%"
+      url: import.meta.env?.VITE_SUPABASE_URL || "%VITE_SUPABASE_URL%",
+      anonKey: import.meta.env?.VITE_SUPABASE_ANON_KEY || "%VITE_SUPABASE_ANON_KEY%"
     };
 
     const $ = selector => document.querySelector(selector);
@@ -929,7 +929,7 @@
       cloud.user = null;
       if (!isSupabaseConfigured()) {
         if (isLocalDev()) return;
-        throw new Error("Supabase não está configurado. O site online não pode entrar em modo local.");
+        throw new Error("Supabase não está configurado. Cadastre VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY na Vercel e faça um novo deploy.");
       }
       try {
         if (!cloud.client) {
