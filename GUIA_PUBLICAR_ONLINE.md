@@ -44,6 +44,26 @@ Isso cria a tabela `user_finance_data` e as regras de segurança para que cada u
 
 Depois você pode ligar confirmação de email novamente, se quiser mais segurança.
 
+## 3.1. Configurar recuperação de senha
+
+Para o botão `Recuperar acesso` enviar email, confira isto no Supabase:
+
+1. No Supabase, vá em `Authentication`.
+2. Clique em `URL Configuration`.
+3. Em `Site URL`, coloque o endereço principal do seu site na Vercel.
+   Exemplo:
+   `https://finora.vercel.app`
+4. Em `Redirect URLs`, adicione também o mesmo endereço.
+5. Salve.
+
+Se o email não chegar:
+
+1. Confira a caixa de spam/lixo eletrônico.
+2. Confirme se o email digitado é exatamente o email da conta criada.
+3. No Supabase, veja se `Authentication > Providers > Email` está ativado.
+4. Se estiver usando o plano gratuito do Supabase, pode existir limite de envio de emails.
+5. Depois de alterar a `Site URL` ou `Redirect URLs`, faça um novo teste pelo site publicado.
+
 ## 4. Pegar as chaves do Supabase
 
 1. No Supabase, vá em `Project Settings`.
