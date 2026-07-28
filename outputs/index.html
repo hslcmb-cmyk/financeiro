@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -892,7 +893,7 @@
         if (error) throw error;
         toast("Enviamos um email para redefinir sua senha. Confira também o spam.");
       } catch (error) {
-        toast(error.message || "Não foi possível enviar o email de recuperação.");
+        toast(authErrorMessage(error, "Não foi possível enviar o email de recuperação."));
       } finally {
         $("#loading").classList.remove("show");
       }
@@ -954,7 +955,7 @@
         toast(cloud.ready ? "Acesso autorizado e dados sincronizados." : "Login realizado em modo local.");
       } catch (error) {
         console.error(error);
-        toast(error.message || "Não foi possível entrar. Confira email, senha ou Supabase.");
+        toast(authErrorMessage(error, "Não foi possível entrar. Confira email, senha ou Supabase."));
       } finally {
         $("#loading").classList.remove("show");
       }
@@ -1014,10 +1015,20 @@
 
     async function ensureSupabaseClient() {
       if (!cloud.client) {
-        const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-        cloud.client = createClient(supabaseConfig.url, supabaseConfig.anonKey);
+        if (!window.supabase?.createClient) {
+          throw new Error("Não consegui carregar o Supabase. Confira a internet ou se a rede bloqueia cdn.jsdelivr.net.");
+        }
+        cloud.client = window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey);
       }
       return cloud.client;
+    }
+
+    function authErrorMessage(error, fallback) {
+      const message = error?.message || "";
+      if (message === "Failed to fetch" || message.includes("fetch")) {
+        return "Não consegui conectar ao Supabase. Confira a internet, as chaves da Vercel e se a rede não bloqueia o acesso.";
+      }
+      return message || fallback;
     }
 
     async function loadUserData(email) {
